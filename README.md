@@ -10,9 +10,6 @@
   <img src="screenshots/alarms.png" width="31%" alt="Отдельные будильники для будней и выходных на фоне рассвета">
   <img src="screenshots/schedule.png" width="31%" alt="Настройка будильника на семь утра по будням">
   <img src="screenshots/world.png" width="31%" alt="Мировое время в Москве, Токио и Нью-Йорке">
-</p>
-
-[Посмотреть интерфейс · видео, 12 секунд](https://github.com/LyTrace/LY-Wake/releases/download/v1.0.4-beta.1/LY-Wake-demo.mp4)
 
 ## Как настроить подъём
 
