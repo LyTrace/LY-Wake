@@ -1,0 +1,78 @@
+blueprint:
+  name: LY Wake · Свет при пробуждении
+  description: >-
+    Включает выбранную лампу, когда на Android начинает звучать обычный
+    будильник LY Wake. Нужен Home Assistant Companion с зарегистрированным
+    событием dev.ly.wake.ALARM_SOUND_STARTED. Проверочный звонок из настроек
+    не запускает сценарий. Для проверки поставьте обычный будильник.
+  domain: automation
+  source_url: https://github.com/LyTrace/LY-Wake/blob/main/blueprints/automation/ly-wake-light.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    phone:
+      name: Телефон с LY Wake
+      description: Выберите телефон Android, на котором настроен Home Assistant Companion.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    lamp:
+      name: Лампа
+      description: Если свет уже горит, его яркость и цвет сохранятся.
+      selector:
+        entity:
+          filter:
+            - domain: light
+    presence:
+      name: Только дома (необязательно)
+      description: >-
+        Выберите человека или трекер со статусом «Дома» либо двоичный датчик,
+        который включён, пока вы дома. С пустым полем свет может включиться,
+        даже когда вы в отъезде.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: person
+            - domain: device_tracker
+            - domain: binary_sensor
+
+mode: single
+variables:
+  selected_phone: !input phone
+  presence_entity: !input presence
+
+triggers:
+  - trigger: event
+    event_type: android.intent_received
+    event_data:
+      intent: dev.ly.wake.ALARM_SOUND_STARTED
+
+conditions:
+  - alias: Сигнал пришёл от выбранного телефона
+    condition: template
+    value_template: >-
+      {% set sender = trigger.event.data.get('device_id') %}
+      {{ sender is string and sender | length > 0
+         and ('mobile_app', sender) in (device_attr(selected_phone, 'identifiers') or []) }}
+  - alias: Сигнал не старше минуты
+    condition: template
+    value_template: >-
+      {% set sent_ms = trigger.event.data.get('occurred_at_ms') | int(0) %}
+      {{ sent_ms > 0 and -5000 <= as_timestamp(now()) * 1000 - sent_ms <= 60000 }}
+  - alias: Проверка присутствия, если она настроена
+    condition: template
+    value_template: >-
+      {{ presence_entity == ''
+         or (presence_entity.startswith('binary_sensor.') and is_state(presence_entity, 'on'))
+         or (presence_entity.startswith(('person.', 'device_tracker.')) and is_state(presence_entity, 'home')) }}
+  - alias: Лампа выключена
+    condition: state
+    entity_id: !input lamp
+    state: "off"
+
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: !input lamp
